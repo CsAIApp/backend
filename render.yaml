@@ -1,0 +1,23 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# Render panelinde "New > Blueprint" ile bu repoyu seçince servis otomatik kurulur.
+services:
+  - type: web
+    name: teamlink-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./TeamLink/Dockerfile
+    dockerContext: ./TeamLink
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      # Rastgele, uzun bir JWT anahtarı Render tarafından üretilir
+      - key: Jwt__Key
+        generateValue: true
+      # PostgreSQL bağlantısı kurulum sırasında sorulur (ör. Neon'daki yeni şifreli bağlantı)
+      # Biçim: Host=...;Database=...;Username=...;Password=...;SSL Mode=Require
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
