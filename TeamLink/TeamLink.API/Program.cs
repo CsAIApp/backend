@@ -76,7 +76,20 @@ builder.Services.AddSwaggerGen(c =>
     }});
 });
 
+// Canlı ortamda JWT anahtarı mutlaka ortam değişkeninden (Jwt__Key) gelmeli;
+// koddaki yedek anahtar herkese açık repoda durduğu için güvenli değil.
+if (!builder.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(builder.Configuration["Jwt:Key"]))
+{
+    throw new InvalidOperationException("Jwt:Key ayarlanmamış. Sunucuda Jwt__Key ortam değişkenini tanımlayın.");
+}
+
 var app = builder.Build();
+
+// Açılışta bekleyen veritabanı migration'larını uygula (boş veritabanında tabloları oluşturur)
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+}
 
 
 app.UseSwagger();
@@ -93,5 +106,8 @@ app.UseAuthorization();
 app.MapIdentityApi<AppUser>();
 
 app.MapControllers();
+
+// Sunucu sağlık kontrolü (Render vb. servisler bu adresi yoklar)
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 app.Run();
