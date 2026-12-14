@@ -27,6 +27,13 @@ namespace TeamLink.Core.Entities
         public List<string> CandidateQuestions { get; set; } = new();
         public string? ExternalLink { get; set; }
 
+        // Kimi arıyor: "project" (proje için ekip arkadaşı), "company" (şirket için),
+        // "hackathon" (hackathon takımı)
+        public string SeekingType { get; set; } = "project";
+
+        // Aranan roller, örn. "Backend Dev", "UI Designer"
+        public List<string> Roles { get; set; } = new();
+
         public string OwnerId { get; set; }
         public AppUser Owner { get; set; }
 

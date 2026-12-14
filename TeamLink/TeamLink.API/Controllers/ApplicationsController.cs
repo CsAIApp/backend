@@ -94,6 +94,8 @@ namespace TeamLink.API.Controllers
                 .Select(a => new ApplicationDto
                 {
                     Id = a.Id,
+                    ProjectId = a.ProjectId,
+                    ApplicantId = a.ApplicantId,
                     ApplicantName = a.Applicant.FullName ?? a.Applicant.UserName,
                     Message = a.Message,
                     Status = a.Status.ToString(),
