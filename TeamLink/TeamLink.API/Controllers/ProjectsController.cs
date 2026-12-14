@@ -14,10 +14,23 @@ namespace TeamLink.API.Controllers
     public class ProjectsController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly IConfiguration _configuration;
 
-        public ProjectsController(AppDbContext context)
+        public ProjectsController(AppDbContext context, IConfiguration configuration)
         {
             _context = context;
+            _configuration = configuration;
+        }
+
+        // Yönetici e-postaları: ortam değişkeni Admin__Emails (virgülle ayrılmış).
+        // Tanımlı değilse TeamLink'in resmi hesabı yöneticidir.
+        private bool IsAdmin()
+        {
+            var email = User.FindFirstValue(ClaimTypes.Email);
+            if (string.IsNullOrEmpty(email)) return false;
+            var admins = (_configuration["Admin:Emails"] ?? "teamlink.contact@gmail.com")
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            return admins.Contains(email, StringComparer.OrdinalIgnoreCase);
         }
 
         private static readonly string[] AllowedSeeking = { "project", "company", "hackathon" };
@@ -124,6 +137,29 @@ namespace TeamLink.API.Controllers
             await _context.SaveChangesAsync();
 
             return Ok(new { message = "Proje başarıyla oluşturuldu", projectId = project.Id });
+        }
+
+        // DELETE: api/projects/{id}
+        // Projeyi ve ona gelen başvuruları siler. Sadece proje sahibi ya da yönetici.
+        [Authorize]
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> DeleteProject(int id)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            var project = await _context.Projects.FindAsync(id);
+            if (project == null) return NotFound(new { message = "Proje bulunamadı." });
+
+            if (project.OwnerId != userId && !IsAdmin())
+                return StatusCode(403, new { message = "Bu projeyi silme yetkiniz yok." });
+
+            var applications = _context.Applications.Where(a => a.ProjectId == id);
+            _context.Applications.RemoveRange(applications);
+            _context.Projects.Remove(project);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = "Proje silindi." });
         }
     }
 }
